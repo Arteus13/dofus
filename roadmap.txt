@@ -1,0 +1,83 @@
+========================================================================
+             TODO LIST & ROADMAP - DOFUS DB CLONE
+========================================================================
+
+Voici un résumé clair de ce qu'il vous reste à faire pour que le site
+fonctionne avec votre base de données, ainsi que mes conseils pour 
+faire évoluer le projet dans la meilleure direction possible.
+
+------------------------------------------------------------------------
+1. CE QU'IL VOUS RESTE À FAIRE (IMMÉDIAT)
+------------------------------------------------------------------------
+
+A. Lancer le site en développement
+   - Ouvrez un terminal dans le dossier : c:\xampp\htdocs\dofus\frontend
+   - Tapez la commande : npm run dev
+   - Ouvrez votre navigateur sur http://localhost:5173
+
+B. Créer l'API pour votre Base de Données (Backend)
+   Puisque vous utilisez XAMPP et que votre BDD est déjà prête :
+   - Créez un dossier "api" dans c:\xampp\htdocs\dofus\
+   - Créez des fichiers PHP (ex: getObjets.php, getMonstres.php)
+   - Dans ces fichiers : 
+     1. Connectez-vous à la BDD via PDO.
+     2. Faites vos requêtes (ex: SELECT * FROM objets).
+     3. Renvoyez les résultats en JSON (echo json_encode($data);).
+   - N'oubliez pas d'autoriser les requêtes CORS dans vos fichiers PHP 
+     (header("Access-Control-Allow-Origin: *");).
+
+C. Lier l'API au React (Frontend)
+   - Dans le dossier React (frontend/src/pages/CategoryPage.jsx), 
+     importez "useEffect" et "useState".
+   - Utilisez la fonction "fetch" pour appeler votre API locale 
+     (ex: fetch('http://localhost/dofus/api/getObjets.php')).
+   - Remplacez le code de remplissage ([1, 2, 3, 4, 5].map...) par 
+     les vraies données de votre BDD.
+
+
+------------------------------------------------------------------------
+2. COMMENT FAIRE ÉVOLUER LE SITE (ROADMAP & IDÉES)
+------------------------------------------------------------------------
+Pour que votre Dofus DB devienne une référence (comme DofusDB ou 
+DofusRoom), voici la direction dans laquelle vous devriez aller :
+
+A. Filtres Avancés & Barre de Recherche (Priorité Absolue)
+   - Les joueurs cherchent souvent par caractéristiques spécifiques 
+     (ex: "Donne des PA", "Force > 50", "Niveau < 100").
+   - Implémentez des filtres cumulables dans la colonne de gauche 
+     (SidebarLeft) pour affiner les listes en temps réel sans 
+     recharger la page (grâce à React).
+
+B. Tooltips (Bulles d'informations) Dynamiques
+   - En jeu, quand on survole un objet, une fenêtre noire apparaît 
+     avec toutes les stats.
+   - Vous DEVEZ reproduire cet effet. Créez un composant React "Tooltip" 
+     qui apparaît au passage de la souris (onMouseEnter) avec le jet
+     parfait de l'item. C'est l'essence même de l'expérience Dofus.
+
+C. Créateur de Stuff / Dofusbook-like (L'évolution Ultime)
+   - Une fois la base de données bien affichée, l'outil le plus 
+     recherché par les joueurs est un "Builder" (Créateur de panoplies).
+   - Permettez aux joueurs de glisser/déposer des items sur un 
+     personnage virtuel pour calculer les statistiques totales.
+   - Sauvegardez ces builds dans le localStorage (navigateur) ou 
+     dans la base de données si vous créez un système de compte.
+
+D. Mode Sombre (Dark Mode) "Thème Vulbis"
+   - Bien que la DA de base soit le parchemin beige, de nombreux
+     joueurs jouent la nuit et préfèrent les thèmes sombres.
+   - Prévoyez un bouton pour basculer les couleurs en nuances de gris/noir 
+     avec des bordures rouge/violette (ambiance Vulbis/Brakmar).
+
+E. Optimisation des Images (Performance)
+   - Dofus possède des milliers d'items. Ne chargez pas toutes les
+     images d'un coup.
+   - Utilisez le "Lazy Loading" pour les images (elles ne se chargent 
+     que quand on défile vers le bas).
+   - Convertissez vos images au format WebP si possible pour gagner
+     en vitesse de chargement.
+
+========================================================================
+Bon courage pour le développement ! Le setup React est prêt, à vous
+de jouer avec le PHP/SQL maintenant.
+========================================================================

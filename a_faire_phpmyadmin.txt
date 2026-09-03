@@ -1,0 +1,68 @@
+========================================================================
+            VOTRE MISSION : CONFIGURER LA BASE DE DONNÉES
+========================================================================
+
+J'ai écrit le code de l'API (PHP) et mis à jour le frontend (React). 
+Maintenant, la balle est dans votre camp ! Voici exactement ce que 
+vous devez faire de votre côté avec phpMyAdmin pour que tout s'affiche :
+
+------------------------------------------------------------------------
+ÉTAPE 1 : DÉMARRER XAMPP
+------------------------------------------------------------------------
+- Ouvrez le panneau de contrôle XAMPP.
+- Assurez-vous que les modules "Apache" et "MySQL" sont bien verts (démarrés).
+
+------------------------------------------------------------------------
+ÉTAPE 2 : VÉRIFIER LE NOM DE LA BASE DE DONNÉES
+------------------------------------------------------------------------
+- Allez sur phpMyAdmin (http://localhost/phpmyadmin).
+- Vérifiez le nom de la base de données qui contient vos objets Dofus.
+- Si elle s'appelle "dofus", c'est parfait !
+- Si elle s'appelle autrement (ex: "ma_bdd_dofus"), ouvrez le fichier :
+  c:\xampp\htdocs\dofus\api\db.php
+  Et modifiez la ligne 4 : $dbname = 'ma_bdd_dofus';
+
+------------------------------------------------------------------------
+ÉTAPE 3 : VÉRIFIER LE NOM DES TABLES
+------------------------------------------------------------------------
+Pour que l'API trouve vos données automatiquement, vos tables dans 
+phpMyAdmin DOIVENT porter ces noms précis (en minuscules) :
+- objets
+- panoplies
+- classes
+- quetes
+- succes
+- monstres
+- donjons
+- recettes
+
+Si vos tables ont des noms différents (ex: "tb_objets"), vous avez deux choix :
+- Soit vous renommez la table dans phpMyAdmin pour l'appeler "objets".
+- Soit vous modifiez le code dans : c:\xampp\htdocs\dofus\api\getData.php (ligne 13).
+
+------------------------------------------------------------------------
+ÉTAPE 4 : VÉRIFIER LE NOM DES COLONNES (POUR L'AFFICHAGE)
+------------------------------------------------------------------------
+Actuellement, l'application React essaie d'afficher le nom et le 
+niveau de l'objet. Pour que ça marche, vérifiez les noms de VOS 
+colonnes dans phpMyAdmin.
+
+Allez dans le fichier : c:\xampp\htdocs\dofus\frontend\src\pages\CategoryPage.jsx
+Vers la ligne 64, vous verrez ce code :
+  <div className="item-name">{item.nom}</div>
+  <small>Niveau {item.niveau}</small>
+
+- Si votre colonne dans phpMyAdmin s'appelle "name_item" au lieu de "nom", 
+  changez le code en : {item.name_item}
+- Si votre colonne pour le niveau s'appelle "level", 
+  changez le code en : {item.level}
+
+------------------------------------------------------------------------
+ÉTAPE 5 : TESTER LE RÉSULTAT
+------------------------------------------------------------------------
+- Allez sur votre navigateur à l'adresse : http://localhost:5173
+- Cliquez sur l'onglet "Objets" ou "Monstres"
+- Si vous avez bien suivi les étapes, vos données apparaîtront !
+
+Bon courage !
+========================================================================
