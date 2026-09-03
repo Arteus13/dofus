@@ -158,9 +158,39 @@ const CategoryPage = ({ title }) => {
                     }}
                     style={{ cursor: title === 'Monstres' ? 'pointer' : 'default' }}
                   >
-                    <div className="grid-card-icon">
+                    <div className="grid-card-icon" style={{ position: 'relative' }}>
                       {itemImg && (
                         <img src={itemImg} alt={itemName} />
+                      )}
+                      {item.isBoss && (
+                        <img
+                          src="https://dofusdb.fr/icons/dungeon.png"
+                          alt="Boss"
+                          title="Boss de Donjon"
+                          style={{
+                            position: 'absolute',
+                            bottom: '4px',
+                            right: '4px',
+                            width: '20px',
+                            height: '20px',
+                            filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.9))'
+                          }}
+                        />
+                      )}
+                      {!item.isBoss && item.isMiniBoss && (
+                        <img
+                          src="https://dofusdb.fr/icons/archmonster.png"
+                          alt="Archimonstre"
+                          title="Archimonstre"
+                          style={{
+                            position: 'absolute',
+                            bottom: '4px',
+                            right: '4px',
+                            width: '20px',
+                            height: '20px',
+                            filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.9))'
+                          }}
+                        />
                       )}
                     </div>
                     <div className="grid-card-info">

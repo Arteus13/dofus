@@ -2,9 +2,24 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import './MonsterPage.css';
 
+const itemTypeNames = {
+  1: "Amulette", 2: "Arc", 3: "Baguette", 4: "Bâton", 5: "Dague", 6: "Épée",
+  7: "Marteau", 8: "Pelle", 9: "Anneau", 10: "Ceinture", 11: "Bottes",
+  16: "Chapeau", 17: "Cape", 18: "Familier", 19: "Hache", 22: "Faux",
+  24: "Objet vivant", 82: "Bouclier", 83: "Pierre d'âme", 84: "Objet d'élevage",
+  90: "Compagnon", 121: "Montilier", 151: "Trophée", 169: "Costume",
+  178: "Harnachement", 189: "Objet d'apparat"
+};
+
 const parseEffectText = (template, effect, monsterStats) => {
   if (!template) return "Effet inconnu";
   let text = template;
+
+  if (effect.effectId === 1179) {
+    const val = effect.value || effect.diceNum;
+    const typeName = itemTypeNames[val] || `Type #${val}`;
+    return `Compatible avec : ${typeName}`;
+  }
 
   let diceNum = effect.diceNum !== 0 ? effect.diceNum : effect.value;
   let diceSide = effect.diceSide;
@@ -51,6 +66,7 @@ const parseEffectText = (template, effect, monsterStats) => {
   text = text.replace(/#1/g, diceNum);
   text = text.replace(/#2/g, diceSide);
   text = text.replace(/#3/g, effect.value);
+  text = text.replace(/#4/g, effect.value);
 
   text = text.replace(/\{\{~.*?\}\}/g, '');
   text = text.replace(/\{.*?\}/g, '');
@@ -60,52 +76,217 @@ const parseEffectText = (template, effect, monsterStats) => {
 
 import { parseDropCondition } from '../utils/criteriaParser';
 
-
-
-const StatIcon = ({ name, type = 'ui', fallbackText = '' }) => {
+const StatIcon = ({ name, type = 'ui', size = 26, fallbackText = '' }) => {
   const url = type === 'ui'
     ? `https://api.dofusdb.fr/img/ui/${name}.png`
     : `https://dofusdb.fr/icons/characteristics/${name}.png`;
 
   return (
-    <div style={{ display: 'inline-flex', alignItems: 'center' }}>
-      <img
-        src={url}
-        alt={fallbackText}
-        style={{ width: '24px', marginRight: '6px' }}
-        onError={(e) => { e.target.style.display = 'none'; if (e.target.nextSibling) e.target.nextSibling.style.display = 'inline-block'; }}
-      />
-      <span style={{ display: 'none', marginRight: '6px' }}>{fallbackText}</span>
-    </div>
+    <img
+      src={url}
+      alt={fallbackText}
+      style={{ width: `${size}px`, height: `${size}px`, objectFit: 'contain', verticalAlign: 'middle', marginRight: '8px' }}
+      onError={(e) => { e.target.style.display = 'none'; }}
+    />
   );
 };
 
-const getEffectIcon = (effectId) => {
-  if (effectId === 111 || effectId === 120 || effectId === 168) return <img src="https://dofusdb.fr/img/icon_pa.00523dc1.png" alt="PA" style={{width: '16px', objectFit: 'contain', marginRight: '8px'}} />;
-  if (effectId === 128 || effectId === 127 || effectId === 169) return <img src="https://dofusdb.fr/img/icon_pm.115e7be0.png" alt="PM" style={{width: '16px', objectFit: 'contain', marginRight: '8px'}} />;
+const effectIconMapping = {
+  // PA / PM / PO
+  111: 'pa', 120: 'pa', 168: 'pa',
+  128: 'pm', 127: 'pm', 169: 'pm',
+  117: 'po', 116: 'po',
 
-  const effectNameMap = {
-    117: 'po', 116: 'po',
-    118: 'terre', 157: 'terre',
-    126: 'feu', 155: 'feu',
-    123: 'eau', 152: 'eau',
-    119: 'air', 154: 'air',
-    125: 'pv', 153: 'pv',
-    112: 'dommages', 164: 'dommages',
-    115: 'critique', 171: 'critique',
-    124: 'sagesse', 156: 'sagesse',
-    174: 'initiative', 175: 'initiative',
-    108: 'soin',
-    138: 'puissance'
-  };
+  // Caractéristiques élémentaires
+  118: 'terre', 157: 'terre',
+  126: 'feu', 155: 'feu',
+  123: 'eau', 152: 'eau',
+  119: 'air', 154: 'air',
+  125: 'pv', 153: 'pv',
+  124: 'sagesse', 156: 'sagesse',
+  174: 'initiative', 175: 'initiative',
+  176: 'pp', 177: 'pp',
+  138: 'puissance',
+  182: 'invocation',
+  158: 'pod',
 
-  if (effectNameMap[effectId]) {
-    return <img src={`https://dofusdb.fr/icons/effects/${effectNameMap[effectId]}.png`} alt="" style={{width: '16px', height: '16px', objectFit: 'contain', marginRight: '8px'}} />;
+  // Dommages & Soins & Renvois
+  112: 'dommages', 164: 'dommages', 121: 'dommages', 144: 'dommages',
+  115: 'critique', 171: 'critique',
+  108: 'soin', 178: 'soin', 179: 'soin',
+  220: 'renvoi', 107: 'renvoi',
+  225: 'piege', 226: 'piege',
+  414: 'dmgPoussee',
+  418: 'dmgCritique', 419: 'dmgCritique',
+  1039: 'dmgMelee', 1040: 'dmgMelee',
+  1041: 'dmgDistance', 1042: 'dmgDistance',
+  1043: 'dmgArme', 1044: 'dmgArme',
+  1045: 'dmgSort', 1046: 'dmgSort',
+
+  // Dégâts élémentaires
+  96: 'eau', 97: 'terre', 98: 'air', 99: 'feu', 100: 'neutre',
+
+  // Esquive & Retrait & Fuite / Tacle
+  160: 'esquivePA', 161: 'esquivePA',
+  162: 'esquivePM', 163: 'esquivePM',
+  410: 'retraitPA', 411: 'retraitPA',
+  412: 'retraitPM', 413: 'retraitPM',
+  415: 'tacle', 753: 'tacle', 754: 'tacle', 755: 'tacle',
+  417: 'fuite', 752: 'fuite',
+
+  // Résistances %
+  210: 'resTerre', 211: 'resEau', 212: 'resAir', 213: 'resFeu', 214: 'resNeutre',
+  // Résistances fixes
+  240: 'resTerre', 241: 'resEau', 242: 'resAir', 243: 'resFeu', 244: 'resNeutre',
+  416: 'resPoussee',
+  420: 'resCrit', 421: 'resCrit',
+  1047: 'resMelee', 1048: 'resMelee',
+  1049: 'resDistance', 1050: 'resDistance',
+  1051: 'resArme', 1052: 'resArme',
+  1053: 'resSort', 1054: 'resSort'
+};
+
+const parseZoneShape = (zone) => {
+  if (!zone || !zone.shape) return null;
+  const radius = zone.param1 || 0;
+  if (radius <= 0 && zone.shape === 80) return null; // Case ciblée
+
+  const shapeChar = String.fromCharCode(zone.shape);
+  switch (shapeChar) {
+    case 'C': return radius > 0 ? `Cercle (${radius})` : 'Cercle';
+    case 'X': return radius > 0 ? `Croix (${radius})` : 'Croix';
+    case 'L': return radius > 0 ? `Ligne (${radius})` : 'Ligne';
+    case 'T': return radius > 0 ? `Ligne T (${radius})` : 'Ligne T';
+    case 'O': return radius > 0 ? `Anneau (${radius})` : 'Anneau';
+    case 'Q': return radius > 0 ? `Croix sans centre (${radius})` : 'Croix vide';
+    case 'G': return radius > 0 ? `Carré (${radius})` : 'Carré';
+    case 'V': return radius > 0 ? `Cône (${radius})` : 'Cône';
+    case 'W': return radius > 0 ? `Carré sans diago (${radius})` : 'Carré sans diago';
+    case 'R': return radius > 0 ? `Rectangle (${radius})` : 'Rectangle';
+    case 'D': return radius > 0 ? `Demi-cercle (${radius})` : 'Demi-cercle';
+    default: return radius > 0 ? `Zone (${radius})` : null;
+  }
+};
+
+const parseTargetMask = (mask) => {
+  if (!mask) return null;
+  const labels = [];
+  if (mask.includes('e') || mask.includes('E')) labels.push("Ennemis");
+  if (mask.includes('a') || mask.includes('A')) labels.push("Alliés");
+  if (mask.includes('c') || mask.includes('C')) labels.push("Lanceur");
+  if (mask.includes('i') || mask.includes('I')) labels.push("Invocations");
+  if (labels.length === 0) return null;
+  return labels.join(', ');
+};
+
+const formatSpellEffect = (template, effect, monsterStats) => {
+  if (!template) return { text: "Effet inconnu", calcStr: null };
+  let text = template;
+
+  const baseDiceNum = effect.diceNum !== 0 ? effect.diceNum : effect.value;
+  const baseDiceSide = effect.diceSide;
+
+  let calculatedMin = baseDiceNum;
+  let calculatedMax = baseDiceSide;
+  let hasCalculation = false;
+
+  if (monsterStats && baseDiceNum > 0) {
+    let charac = 0;
+    // Terre
+    if ([97, 92, 1070].includes(effect.effectId)) {
+      charac = monsterStats.strength || 0;
+    }
+    // Eau
+    else if ([96, 91, 1068].includes(effect.effectId)) {
+      charac = monsterStats.chance || 0;
+    }
+    // Air
+    else if ([98, 93, 1067].includes(effect.effectId)) {
+      charac = monsterStats.agility || 0;
+    }
+    // Feu
+    else if ([99, 94, 1069].includes(effect.effectId)) {
+      charac = monsterStats.intelligence || 0;
+    }
+    // Neutre
+    else if ([100, 95, 1071].includes(effect.effectId)) {
+      charac = monsterStats.strength || 0;
+    }
+    // Soin
+    else if ([108, 1109].includes(effect.effectId)) {
+      charac = monsterStats.intelligence || 0;
+    }
+
+    if (charac > 0) {
+      hasCalculation = true;
+      calculatedMin = Math.floor(baseDiceNum * (1 + charac / 100));
+      if (baseDiceSide && baseDiceSide > 0 && baseDiceSide !== baseDiceNum) {
+        calculatedMax = Math.floor(baseDiceSide * (1 + charac / 100));
+      } else {
+        calculatedMax = calculatedMin;
+      }
+    }
   }
 
-  if (effectId === 158) return <span style={{ marginRight: '8px', fontSize: '14px' }}>⚖️</span>;
+  // Si pas de jet aléatoire (valeur fixe), on supprime le bloc conditionnel
+  if (!baseDiceSide || baseDiceSide === 0 || baseDiceSide === baseDiceNum) {
+    text = text.replace(/#1\{\{~1~2.*?\}\}#2/g, '#1');
+  } else {
+    text = text.replace(/\{\{~1~2(.*?)\}\}/g, '$1');
+  }
 
-  return <span style={{ color: '#38bdf8', marginRight: '8px', fontSize: '14px' }}>★</span>;
+  text = text.replace(/#1/g, baseDiceNum);
+  text = text.replace(/#2/g, baseDiceSide || baseDiceNum);
+  text = text.replace(/#3/g, effect.value);
+  text = text.replace(/#4/g, effect.value);
+  text = text.replace(/\{\{~.*?\}\}/g, '');
+  text = text.replace(/\{.*?\}/g, '');
+
+  let calcStr = null;
+  if (hasCalculation) {
+    if (calculatedMin === calculatedMax) {
+      calcStr = `(${calculatedMin})`;
+    } else {
+      calcStr = `(${calculatedMin} à ${calculatedMax})`;
+    }
+  }
+
+  return { text, calcStr };
+};
+
+const getEffectIcon = (effectId) => {
+  const iconName = effectIconMapping[effectId];
+  if (iconName) {
+    return (
+      <img
+        src={`https://dofusdb.fr/icons/effects/${iconName}.png`}
+        alt=""
+        style={{ width: '18px', height: '18px', objectFit: 'contain', marginRight: '8px', flexShrink: 0 }}
+      />
+    );
+  }
+  // Ne pas ajouter d'icône générique si aucun logo officiel n'existe
+  return null;
+};
+
+const formatDropRate = (drop, activeGrade) => {
+  if (!drop) return '0%';
+  const rawVal = drop[`percentDropForGrade${activeGrade}`] !== undefined
+    ? drop[`percentDropForGrade${activeGrade}`]
+    : (drop.percentDropForGrade1 !== undefined ? drop.percentDropForGrade1 : 0);
+
+  const num = Number(rawVal);
+  if (isNaN(num) || num === 0) return '0%';
+
+  let str;
+  if (num >= 0.01) {
+    // Nettoie les artefacts de précision float (ex: 8.8000002 -> 8.8, 0.20000000298 -> 0.2)
+    str = (Math.round(num * 100) / 100).toString();
+  } else {
+    // Pour les drops ultra rares (ex: 0.000025)
+    str = parseFloat(num.toPrecision(4)).toString();
+  }
+  return `${str}%`;
 };
 
 const MonsterPage = () => {
@@ -138,25 +319,62 @@ const MonsterPage = () => {
 
   const positionTooltip = (e) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    let x = rect.left;
-    let y = rect.bottom + 5;
-
+    const tooltipWidth = 360;
     const viewportWidth = window.innerWidth;
     const viewportHeight = window.innerHeight;
-    const tooltipWidth = 320;
 
-    if (x + tooltipWidth > viewportWidth) {
-      x = viewportWidth - tooltipWidth - 10;
+    // Calcul horizontal : centré sur la case et maintenu dans l'écran
+    let x = rect.left + (rect.width / 2) - (tooltipWidth / 2);
+    if (x + tooltipWidth > viewportWidth - 20) {
+      x = viewportWidth - tooltipWidth - 20;
+    }
+    if (x < 20) {
+      x = 20;
     }
 
+    // Calcul vertical : choisir le côté avec le plus d'espace sans se couper
+    const spaceBelow = viewportHeight - rect.bottom;
+    const spaceAbove = rect.top;
+
+    let y = rect.bottom + 8;
     let isAbove = false;
-    if (viewportHeight - y < 250 && rect.top > 250) {
+
+    if (spaceBelow >= 300) {
+      isAbove = false;
+      y = rect.bottom + 8;
+    } else if (spaceAbove >= 300) {
       isAbove = true;
-      y = rect.top - 5;
+      y = rect.top - 8;
+    } else if (spaceAbove > spaceBelow) {
+      isAbove = true;
+      y = rect.top - 8;
+    } else {
+      isAbove = false;
+      y = rect.bottom + 8;
     }
 
     setTooltipPos({ x, y, isAbove });
   };
+
+  useEffect(() => {
+    if (hoveredDrop && tooltipRef.current) {
+      const tooltipRect = tooltipRef.current.getBoundingClientRect();
+      const viewportHeight = window.innerHeight;
+
+      if (tooltipRect.top < 10) {
+        setTooltipPos(prev => ({
+          ...prev,
+          isAbove: false,
+          y: Math.max(10, prev.y)
+        }));
+      } else if (tooltipRect.bottom > viewportHeight - 10) {
+        setTooltipPos(prev => ({
+          ...prev,
+          y: Math.max(10, prev.y - (tooltipRect.bottom - (viewportHeight - 10)))
+        }));
+      }
+    }
+  }, [hoveredDrop]);
 
   const handleMouseEnterDrop = (e, drop) => {
     if (tooltipTimeoutRef.current) {
@@ -275,7 +493,11 @@ const MonsterPage = () => {
   }, [details]);
 
   useEffect(() => {
-    if (!details?.spells) return;
+    if (!details?.spells || details.spells.length === 0) return;
+
+    if (!activeSpell || !details.spells.includes(activeSpell)) {
+      setActiveSpell(details.spells[0]);
+    }
 
     details.spells.forEach(spellId => {
       if (!spellData[spellId]) {
@@ -284,34 +506,35 @@ const MonsterPage = () => {
           .then(data => {
             setSpellData(prev => ({ ...prev, [spellId]: data }));
             if (data.spellLevels && data.spellLevels.length > 0) {
-              const levelId = data.spellLevels[0];
-              if (!spellLevelData[levelId]) {
-                fetch(`https://api.dofusdb.fr/spell-levels/${levelId}`)
-                  .then(r => r.json())
-                  .then(levelData => {
-                    setSpellLevelData(prev => ({ ...prev, [levelId]: levelData }));
+              data.spellLevels.forEach(lvlId => {
+                if (!spellLevelData[lvlId]) {
+                  fetch(`https://api.dofusdb.fr/spell-levels/${lvlId}`)
+                    .then(r => r.json())
+                    .then(levelData => {
+                      setSpellLevelData(prev => ({ ...prev, [lvlId]: levelData }));
 
-                    const fetchEffs = (effectsList) => {
-                      effectsList?.forEach(eff => {
-                        if (!effectTemplates[eff.effectId]) {
-                          fetch(`https://api.dofusdb.fr/effects/${eff.effectId}`)
-                            .then(r => r.json())
-                            .then(effData => {
-                              setEffectTemplates(prev => ({ ...prev, [eff.effectId]: effData.description?.fr }));
-                            }).catch(() => { });
-                        }
-                      });
-                    };
-                    fetchEffs(levelData.effects);
-                    fetchEffs(levelData.criticalEffect);
+                      const fetchEffs = (effectsList) => {
+                        effectsList?.forEach(eff => {
+                          if (!effectTemplates[eff.effectId]) {
+                            fetch(`https://api.dofusdb.fr/effects/${eff.effectId}`)
+                              .then(r => r.json())
+                              .then(effData => {
+                                setEffectTemplates(prev => ({ ...prev, [eff.effectId]: effData.description?.fr }));
+                              }).catch(() => { });
+                          }
+                        });
+                      };
+                      fetchEffs(levelData.effects);
+                      fetchEffs(levelData.criticalEffect);
 
-                  }).catch(() => { });
-              }
+                    }).catch(() => { });
+                }
+              });
             }
           }).catch(() => { });
       }
     });
-  }, [details, spellData, spellLevelData, effectTemplates]);
+  }, [details, spellData, spellLevelData, effectTemplates, activeSpell]);
 
   if (loading) return <div className="page-container loading"></div>;
   if (error) return <div className="page-container error">{error}</div>;
@@ -340,7 +563,15 @@ const MonsterPage = () => {
             </div>
 
             <div className="monster-info-main">
-              <div className="monster-title-row">
+              <div className="monster-title-row" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                {details?.isBoss && (
+                  <img
+                    src="https://dofusdb.fr/icons/dungeon.png"
+                    alt="Boss"
+                    title="Boss de Donjon"
+                    style={{ width: '26px', height: '26px', objectFit: 'contain' }}
+                  />
+                )}
                 <h2 className="monster-name">{name}</h2>
                 <span className="monster-level">Niv. {currentGradeData?.level || '?'}</span>
               </div>
@@ -356,12 +587,6 @@ const MonsterPage = () => {
               {dungeonNames.length > 0 && (
                 <div className="monster-zones" style={{ marginBottom: '4px', color: '#a3e635' }}>
                   Donjons : <strong>{dungeonNames.join(', ')}</strong>
-                </div>
-              )}
-
-              {details?.isBoss && (
-                <div className="monster-zones" style={{ marginBottom: '4px' }}>
-                  Statut: <strong style={{ color: '#fff' }}>Boss de Donjon</strong>
                 </div>
               )}
 
@@ -453,19 +678,19 @@ const MonsterPage = () => {
                   </div>
 
                   <div className="stat-inline">
-                    <StatIcon name="tx_dodgeAP" type="char" fallbackText="🛡️" /> {(currentGradeData?.paDodge || 0) + Math.floor((currentGradeData?.wisdom || 0) / 10)} Esquive PA
+                    <StatIcon name="tx_dodgeAP" type="char" size={26} fallbackText="🛡️" /> {(currentGradeData?.paDodge || 0) + Math.floor((currentGradeData?.wisdom || 0) / 10)} Esquive PA
                   </div>
                   <div className="stat-inline">
-                    <StatIcon name="tx_dodgeMP" type="char" fallbackText="👟" /> {(currentGradeData?.pmDodge || 0) + Math.floor((currentGradeData?.wisdom || 0) / 10)} Esquive PM
+                    <StatIcon name="tx_dodgeMP" type="char" size={26} fallbackText="👟" /> {(currentGradeData?.pmDodge || 0) + Math.floor((currentGradeData?.wisdom || 0) / 10)} Esquive PM
                   </div>
                   <div className="stat-inline">
-                    <StatIcon name="tx_attackAP" type="char" fallbackText="🛡️" /> {Math.floor((currentGradeData?.wisdom || 0) / 10)} Retrait PA
+                    <StatIcon name="tx_attackAP" type="char" size={26} fallbackText="🛡️" /> {Math.floor((currentGradeData?.wisdom || 0) / 10)} Retrait PA
                   </div>
                   <div className="stat-inline">
-                    <StatIcon name="tx_attackMP" type="char" fallbackText="👟" /> {Math.floor((currentGradeData?.wisdom || 0) / 10)} Retrait PM
+                    <StatIcon name="tx_attackMP" type="char" size={26} fallbackText="👟" /> {Math.floor((currentGradeData?.wisdom || 0) / 10)} Retrait PM
                   </div>
                   <div className="stat-inline">
-                    <StatIcon name="tx_return" type="char" fallbackText="⚔️" /> {currentGradeData?.reflect || 0} Renvoi de dégât
+                    <StatIcon name="tx_return" type="char" size={26} fallbackText="⚔️" /> {currentGradeData?.reflect || 0} Renvoi de dégât
                   </div>
                 </div>
 
@@ -479,23 +704,23 @@ const MonsterPage = () => {
                     </thead>
                     <tbody>
                       <tr>
-                        <td><img src="https://dofusdb.fr/icons/effects/initiative.png" alt="" style={{width: '24px', marginRight: '6px', verticalAlign: 'middle'}}/> Initiative</td>
+                        <td><img src="https://dofusdb.fr/icons/effects/initiative.png" alt="" style={{ width: '26px', height: '26px', objectFit: 'contain', verticalAlign: 'middle', marginRight: '8px' }} />Initiative</td>
                         <td>{(currentGradeData?.strength || 0) + (currentGradeData?.intelligence || 0) + (currentGradeData?.chance || 0) + (currentGradeData?.agility || 0)}</td>
                       </tr>
                       <tr>
-                        <td><img src="https://dofusdb.fr/icons/effects/terre.png" alt="" style={{width: '24px', marginRight: '6px', verticalAlign: 'middle'}}/> Force</td>
+                        <td><img src="https://dofusdb.fr/icons/effects/terre.png" alt="" style={{ width: '26px', height: '26px', objectFit: 'contain', verticalAlign: 'middle', marginRight: '8px' }} />Force</td>
                         <td>{currentGradeData?.strength || 0}</td>
                       </tr>
                       <tr>
-                        <td><img src="https://dofusdb.fr/icons/effects/feu.png" alt="" style={{width: '24px', marginRight: '6px', verticalAlign: 'middle'}}/> Intelligence</td>
+                        <td><img src="https://dofusdb.fr/icons/effects/feu.png" alt="" style={{ width: '26px', height: '26px', objectFit: 'contain', verticalAlign: 'middle', marginRight: '8px' }} />Intelligence</td>
                         <td>{currentGradeData?.intelligence || 0}</td>
                       </tr>
                       <tr>
-                        <td><img src="https://dofusdb.fr/icons/effects/eau.png" alt="" style={{width: '24px', marginRight: '6px', verticalAlign: 'middle'}}/> Chance</td>
+                        <td><img src="https://dofusdb.fr/icons/effects/eau.png" alt="" style={{ width: '26px', height: '26px', objectFit: 'contain', verticalAlign: 'middle', marginRight: '8px' }} />Chance</td>
                         <td>{currentGradeData?.chance || 0}</td>
                       </tr>
                       <tr>
-                        <td><img src="https://dofusdb.fr/icons/effects/air.png" alt="" style={{width: '24px', marginRight: '6px', verticalAlign: 'middle'}}/> Agilité</td>
+                        <td><img src="https://dofusdb.fr/icons/effects/air.png" alt="" style={{ width: '26px', height: '26px', objectFit: 'contain', verticalAlign: 'middle', marginRight: '8px' }} />Agilité</td>
                         <td>{currentGradeData?.agility || 0}</td>
                       </tr>
                     </tbody>
@@ -512,23 +737,23 @@ const MonsterPage = () => {
                     </thead>
                     <tbody>
                       <tr>
-                        <td><StatIcon name="tx_neutral" type="char" fallbackText="Neutre" /> Neutre</td>
+                        <td><StatIcon name="tx_neutral" type="char" size={26} fallbackText="Neutre" />Neutre</td>
                         <td>{currentGradeData?.neutralResistance || 0}%</td>
                       </tr>
                       <tr>
-                        <td><StatIcon name="tx_strength" type="char" fallbackText="Terre" /> Terre</td>
+                        <td><StatIcon name="tx_strength" type="char" size={26} fallbackText="Terre" />Terre</td>
                         <td>{currentGradeData?.earthResistance || 0}%</td>
                       </tr>
                       <tr>
-                        <td><StatIcon name="tx_intelligence" type="char" fallbackText="Feu" /> Feu</td>
+                        <td><StatIcon name="tx_intelligence" type="char" size={26} fallbackText="Feu" />Feu</td>
                         <td>{currentGradeData?.fireResistance || 0}%</td>
                       </tr>
                       <tr>
-                        <td><StatIcon name="tx_chance" type="char" fallbackText="Eau" /> Eau</td>
+                        <td><StatIcon name="tx_chance" type="char" size={26} fallbackText="Eau" />Eau</td>
                         <td>{currentGradeData?.waterResistance || 0}%</td>
                       </tr>
                       <tr>
-                        <td><StatIcon name="tx_agility" type="char" fallbackText="Air" /> Air</td>
+                        <td><StatIcon name="tx_agility" type="char" size={26} fallbackText="Air" />Air</td>
                         <td>{currentGradeData?.airResistance || 0}%</td>
                       </tr>
                     </tbody>
@@ -562,20 +787,22 @@ const MonsterPage = () => {
                 {activeSpell && spellData[activeSpell] && (
                   <div className="spell-details">
                     {(() => {
-                      const levelId = spellData[activeSpell].spellLevels?.[0];
+                      const spell = spellData[activeSpell];
+                      const levelIndex = Math.min(activeGrade - 1, (spell.spellLevels?.length || 1) - 1);
+                      const levelId = spell.spellLevels?.[Math.max(0, levelIndex)] || spell.spellLevels?.[0];
                       const levelInfo = spellLevelData[levelId];
 
                       return (
                         <>
                           <div className="spell-title-row">
                             <div className="spell-big-icon">
-                              <img src={`https://api.dofusdb.fr/img/spells/sort_${spellData[activeSpell].iconId}.png`} alt="" style={{ width: '100%' }} onError={(e) => e.target.style.display = 'none'} />
+                              <img src={`https://api.dofusdb.fr/img/spells/sort_${spell.iconId}.png`} alt="" style={{ width: '100%' }} onError={(e) => e.target.style.display = 'none'} />
                             </div>
                             <div>
-                              <div style={{ color: '#fff', fontSize: '20px', fontWeight: 'bold' }}>{spellData[activeSpell].name?.fr}</div>
+                              <div style={{ color: '#fff', fontSize: '20px', fontWeight: 'bold' }}>{spell.name?.fr}</div>
                               <div className="spell-info-text-detailed">
                                 <div className="spell-stat-row">Coût <strong>{levelInfo?.apCost || '?'}</strong> <img src="https://dofusdb.fr/icons/effects/pa.png" alt="PA" style={{ width: '18px' }} /></div>
-                                <div className="spell-stat-row">Portée <strong>{levelInfo?.minRange === levelInfo?.range ? levelInfo?.range : `${levelInfo?.minRange || 0} - ${levelInfo?.range || '?'}`}</strong> <img src="https://dofusdb.fr/icons/effects/po.png" alt="PO" style={{ width: '18px' }} /></div>
+                                <div className="spell-stat-row">Portée <strong>{levelInfo?.minRange === levelInfo?.range ? (levelInfo?.range ?? '?') : `${levelInfo?.minRange || 0} - ${levelInfo?.range ?? '?'}`}</strong> <img src="https://dofusdb.fr/icons/effects/po.png" alt="PO" style={{ width: '18px' }} /></div>
                                 {levelInfo?.criticalHitProbability > 0 && (
                                   <div className="spell-stat-row">Critique <strong>{levelInfo.criticalHitProbability}%</strong> <span style={{ color: '#ef4444', fontWeight: 'bold', fontSize: '16px' }}>!</span></div>
                                 )}
@@ -605,7 +832,7 @@ const MonsterPage = () => {
                               <div className="spell-effects-list">
                                 {levelInfo?.effects?.map((eff, i) => (
                                   <div key={i} className="spell-effect-row">
-                                    <span style={{ color: '#e56b3d', marginRight: '8px' }}>⬅</span>
+                                    {getEffectIcon(eff.effectId) || <span style={{ color: '#e56b3d', marginRight: '8px' }}>⬅</span>}
                                     {effectTemplates[eff.effectId]
                                       ? parseEffectText(effectTemplates[eff.effectId], eff, currentGradeData)
                                       : (eff.effectId === 118 ? null : `Effet ${eff.effectId}`)}
@@ -623,7 +850,7 @@ const MonsterPage = () => {
                               <div className="spell-effects-list">
                                 {levelInfo?.criticalEffect?.map((eff, i) => (
                                   <div key={i} className="spell-effect-row">
-                                    <span style={{ color: '#e56b3d', marginRight: '8px' }}>⬅</span>
+                                    {getEffectIcon(eff.effectId) || <span style={{ color: '#e56b3d', marginRight: '8px' }}>⬅</span>}
                                     {effectTemplates[eff.effectId]
                                       ? parseEffectText(effectTemplates[eff.effectId], eff, currentGradeData)
                                       : (eff.effectId === 118 ? null : `Effet ${eff.effectId}`)}
@@ -669,49 +896,71 @@ const MonsterPage = () => {
         >
           {hoveredDrop && (
             <>
-              <div className="tooltip-header" style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px' }}>
+              <div className="tooltip-header" style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '14px' }}>
                 <div style={{ flex: 1, paddingRight: '12px' }}>
                   <div className="tooltip-title" style={{ fontSize: '18px', fontWeight: 'bold', color: '#fff', marginBottom: '4px' }}>{itemData[hoveredDrop.objectId]?.name?.fr || 'Chargement...'}</div>
                   <div className="tooltip-level" style={{ fontSize: '14px', color: '#94a3b8' }}>Niveau {itemData[hoveredDrop.objectId]?.level || '?'}</div>
-
-                  <div style={{ marginTop: '12px' }}>
-                    <div className="tooltip-row" style={{ fontSize: '14px', marginBottom: '2px' }}>
-                      <span>Catégorie</span>
-                      <strong>{itemData[hoveredDrop.objectId]?.type?.name?.fr || '?'}</strong>
-                    </div>
-                    {itemData[hoveredDrop.objectId]?.itemSetId > 0 && (
-                      <div className="tooltip-row" style={{ color: '#a3e635', fontSize: '14px' }}>
-                        <span>Panoplie</span>
-                        <strong>{itemSetNames[itemData[hoveredDrop.objectId].itemSetId] || 'Chargement...'}</strong>
-                      </div>
-                    )}
-                  </div>
                 </div>
                 <div className="tooltip-icon" style={{ flexShrink: 0 }}>
                   {itemData[hoveredDrop.objectId]?.img && <img src={itemData[hoveredDrop.objectId].img} alt="item" style={{ width: '64px', height: '64px', objectFit: 'contain', backgroundColor: '#1e293b', borderRadius: '8px', padding: '4px', border: '1px solid #334155' }} />}
                 </div>
               </div>
 
-              {itemData[hoveredDrop.objectId]?.possibleEffects?.length > 0 && (
-                <div className="tooltip-effects" style={{ borderTop: '1px solid #334155', paddingTop: '12px', marginBottom: '12px' }}>
-                  <div className="tooltip-subtitle" style={{ fontWeight: 600, marginBottom: '8px', fontSize: '15px', color: '#fff' }}>Effets</div>
-                  {itemData[hoveredDrop.objectId].possibleEffects.map((eff, i) => (
-                    <div key={i} className="tooltip-effect-row" style={{ display: 'flex', alignItems: 'center', marginBottom: '4px', color: '#ddd' }}>
-                      {getEffectIcon(eff.effectId)}
-                      {effectTemplates[eff.effectId] ? parseEffectText(effectTemplates[eff.effectId], eff) : <span style={{ fontStyle: 'italic', color: '#777' }}>Chargement de l'effet...</span>}
-                    </div>
-                  ))}
-                </div>
-              )}
+              {(() => {
+                const allEffects = itemData[hoveredDrop.objectId]?.possibleEffects || [];
+                const damageEffectIds = [85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 105, 106, 108];
+                const damageEffects = allEffects.filter(eff => damageEffectIds.includes(eff.effectId));
+                const statEffects = allEffects.filter(eff => !damageEffectIds.includes(eff.effectId));
+
+                return (
+                  <>
+                    {damageEffects.length > 0 && (
+                      <div className="tooltip-effects" style={{ borderTop: '1px solid #334155', paddingTop: '10px', marginBottom: '10px' }}>
+                        <div className="tooltip-subtitle" style={{ fontWeight: 600, marginBottom: '6px', fontSize: '14px', color: '#fff' }}>Dommages</div>
+                        {damageEffects.map((eff, i) => (
+                          <div key={i} className="tooltip-effect-row" style={{ display: 'flex', alignItems: 'center', marginBottom: '4px', color: '#f8fafc', fontSize: '13.5px' }}>
+                            {getEffectIcon(eff.effectId)}
+                            {effectTemplates[eff.effectId] ? parseEffectText(effectTemplates[eff.effectId], eff) : <span style={{ fontStyle: 'italic', color: '#777' }}>Chargement...</span>}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {statEffects.length > 0 && (
+                      <div className="tooltip-effects" style={{ borderTop: '1px solid #334155', paddingTop: '10px', marginBottom: '10px' }}>
+                        <div className="tooltip-subtitle" style={{ fontWeight: 600, marginBottom: '6px', fontSize: '14px', color: '#fff' }}>Effets</div>
+                        {statEffects.map((eff, i) => (
+                          <div key={i} className="tooltip-effect-row" style={{ display: 'flex', alignItems: 'center', marginBottom: '4px', color: '#cbd5e1', fontSize: '13.5px' }}>
+                            {getEffectIcon(eff.effectId)}
+                            {effectTemplates[eff.effectId] ? parseEffectText(effectTemplates[eff.effectId], eff) : <span style={{ fontStyle: 'italic', color: '#777' }}>Chargement...</span>}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
 
               <div className="tooltip-info-block" style={{ borderTop: '1px solid #334155', paddingTop: '12px', marginBottom: '12px' }}>
+                {itemData[hoveredDrop.objectId]?.type?.name?.fr && (
+                  <div className="tooltip-row" style={{ fontSize: '14px', marginBottom: '4px' }}>
+                    <span>Catégorie</span>
+                    <strong>{itemData[hoveredDrop.objectId].type.name.fr}</strong>
+                  </div>
+                )}
+                {itemData[hoveredDrop.objectId]?.itemSetId > 0 && (
+                  <div className="tooltip-row" style={{ color: '#a3e635', fontSize: '14px', marginBottom: '4px' }}>
+                    <span>Panoplie</span>
+                    <strong>{itemSetNames[itemData[hoveredDrop.objectId].itemSetId] || 'Chargement...'}</strong>
+                  </div>
+                )}
                 <div className="tooltip-row" style={{ marginBottom: '4px', fontSize: '14px' }}>
                   <span>Poids</span>
                   <strong>{itemData[hoveredDrop.objectId]?.realWeight || 0} pod</strong>
                 </div>
                 <div className="tooltip-row" style={{ marginBottom: '4px', fontSize: '14px' }}>
-                  <span>Obtention (Grade {activeGrade})</span>
-                  <strong>{!isNaN(Number(hoveredDrop[`percentDropForGrade${activeGrade}`])) && hoveredDrop[`percentDropForGrade${activeGrade}`] !== undefined ? Number(hoveredDrop[`percentDropForGrade${activeGrade}`]).toFixed(2) : Number(hoveredDrop.percentDropForGrade1 || 0).toFixed(2)}%</strong>
+                  <span>Obtention</span>
+                  <strong>{formatDropRate(hoveredDrop, activeGrade)}</strong>
                 </div>
                 {hoveredDrop.dropLimit > 0 && (
                   <div className="tooltip-row" style={{ color: '#cbd5e1', fontSize: '14px' }}>
@@ -722,9 +971,9 @@ const MonsterPage = () => {
               </div>
 
               {hoveredDrop.hasCriterions && (
-                <div className="tooltip-conditions" style={{ borderTop: '1px solid #334155', paddingTop: '12px', marginBottom: '12px' }}>
-                  <div className="tooltip-conditions-title" style={{ fontWeight: 600, marginBottom: '8px', fontSize: '15px', color: '#fff' }}>Conditions de drop</div>
-                  <div className="tooltip-condition-item" style={{ fontSize: '14px', color: '#cbd5e1' }}>{parseDropCondition(hoveredDrop.criterions)}</div>
+                <div className="tooltip-conditions" style={{ marginTop: '14px', marginBottom: '14px' }}>
+                  <div className="tooltip-conditions-title" style={{ fontWeight: 600, marginBottom: '6px', fontSize: '14px', color: '#a3e635' }}>Conditions de drop</div>
+                  <div className="tooltip-condition-item" style={{ fontSize: '13.5px', color: '#cbd5e1' }}>{parseDropCondition(hoveredDrop.criterions)}</div>
                 </div>
               )}
 

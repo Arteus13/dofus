@@ -184,7 +184,7 @@
   flex-wrap: wrap;
   gap: 6px;
   justify-content: flex-end;
-  max-width: 450px;
+  max-width: 680px;
 }
 
 .drop-item-slot {
@@ -221,7 +221,8 @@
   border-radius: 12px;
   padding: 16px;
   color: var(--text-main);
-  width: 320px;
+  width: 360px;
+  max-width: 90vw;
   z-index: 2000;
   box-shadow: 0 20px 40px rgba(0,0,0,0.6);
   font-size: 13px;
@@ -525,3 +526,4 @@
 .stat-big-item img { width: 50px; }
 .big-ap-text, .big-mp-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 18px; font-weight: bold; color: white; text-shadow: 1px 1px 3px rgba(0,0,0,0.8); }
 .cast-cond { background: rgba(255,255,255,0.1); padding: 2px 6px; border-radius: 4px; font-size: 12px; margin-right: 6px; border: 1px solid rgba(255,255,255,0.2); }
+
